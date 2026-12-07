@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Web2App</title>
+<style>
+  :root{--bg:#f5f6fa;--card:#fff;--text:#1b1d28;--muted:#6b7080;--accent:#5b5bf0;--border:#e2e4ee;--ok:#19a463;--bad:#e5484d}
+  @media (prefers-color-scheme:dark){:root{--bg:#12131a;--card:#1c1e29;--text:#f0f1f7;--muted:#9a9fb3;--accent:#7a7aff;--border:#2e3142}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{height:100%;margin:0}
+  body{font-family:system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+  header{padding:18px 20px 6px}
+  header h1{margin:0;font-size:22px}
+  main{flex:1;overflow-y:auto;padding:12px 16px 24px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:14px}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+  label:first-child{margin-top:0}
+  input[type=text],input[type=url],input[type=password]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:16px}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
+  .logo{display:flex;align-items:center;gap:14px}
+  .preview{width:64px;height:64px;border-radius:16px;border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--muted);font-size:12px;flex:none}
+  .preview img{width:100%;height:100%;object-fit:cover}
+  button{font:inherit}
+  .primary{width:100%;margin-top:20px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600}
+  .primary:disabled{opacity:.6}
+  .ghost{padding:10px 14px;border-radius:10px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:14px}
+  .small{padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:13px}
+  .status{margin-top:14px;font-size:14px;line-height:1.4;color:var(--muted);text-align:center}
+  .err{color:var(--bad)} .okc{color:var(--ok)}
+  .banner{background:var(--accent);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:14px}
+  nav{display:flex;border-top:1px solid var(--border);background:var(--card);padding-bottom:env(safe-area-inset-bottom,0)}
+  nav button{flex:1;padding:12px 4px;border:0;background:none;color:var(--muted);font-size:12px}
+  nav button .ic{display:block;font-size:20px;margin-bottom:2px}
+  nav button.on{color:var(--accent);font-weight:600}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .name{font-weight:600;font-size:16px;word-break:break-word}
+  .meta{font-size:12px;color:var(--muted);margin-top:3px;word-break:break-all}
+  .chip{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--border);white-space:nowrap}
+  .chip.building{color:var(--accent);border-color:var(--accent)}
+  .chip.done{color:var(--ok);border-color:var(--ok)}
+  .chip.failed{color:var(--bad);border-color:var(--bad)}
+  .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .dl{padding:10px 16px;border-radius:10px;border:0;background:var(--ok);color:#fff;font-weight:600;font-size:14px}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite;vertical-align:-1px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .empty{text-align:center;color:var(--muted);margin-top:40px;font-size:14px}
+  ol{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<header><h1 id="title">Create app</h1></header>
+
+<main>
+  <!-- CREATE -->
+  <section id="v-create">
+    <div class="banner" id="setupBanner" hidden>Mulinma Settings tab eke GitHub details danna.</div>
+    <div class="card">
+      <label>Website link</label>
+      <input id="url" type="url" placeholder="https://example.com" inputmode="url" autocapitalize="none" autocomplete="off">
+
+      <label>App name</label>
+      <input id="name" type="text" placeholder="My App" maxlength="30">
+
+      <label>Package name (optional)</label>
+      <input id="pkg" type="text" placeholder="com.mycompany.myapp" autocapitalize="none" autocomplete="off" spellcheck="false">
+      <div class="hint">Nathnam auto hadanawa. Lowercase letters, numbers, dots witharai.</div>
+
+      <label>App logo</label>
+      <div class="logo">
+        <div class="preview" id="preview">Logo</div>
+        <button class="ghost" type="button" id="pick">Choose image</button>
+        <input id="file" type="file" accept="image/*" hidden>
+      </div>
+
+      <button class="primary" id="go" type="button">Generate App</button>
+      <div class="status" id="status"></div>
+    </div>
+  </section>
+
+  <!-- APPS -->
+  <section id="v-apps" hidden>
+    <div id="list"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" hidden>
+    <div class="card">
+      <label>GitHub username</label>
+      <input id="owner" type="text" autocapitalize="none" autocomplete="off" spellcheck="false">
+      <label>Repository name</label>
+      <input id="repo" type="text" autocapitalize="none" autocomplete="off" spellcheck="false">
+      <label>Branch</label>
+      <input id="branch" type="text" placeholder="main" autocapitalize="none" autocomplete="off">
+      <label>GitHub token</label>
+      <input id="token" type="password" autocapitalize="none" autocomplete="off" placeholder="github_pat_...">
+      <div class="hint">Token eka me phone eke witharai save wenne. Fine-grained token, me repo ekata withrak, Contents + Actions = Read and write.</div>
+      <button class="primary" id="save" type="button">Save</button>
+      <button class="ghost" id="test" type="button" style="width:100%;margin-top:10px">Test connection</button>
+      <div class="status" id="sstatus"></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button id="t-create" class="on" type="button"><span class="ic">➕</span>Create</button>
+  <button id="t-apps" type="button"><span class="ic">📦</span>My apps</button>
+  <button id="t-settings" type="button"><span class="ic">⚙️</span>Settings</button>
+</nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+let cfg = store.get('w2a_cfg', { owner: '', repo: '', branch: 'main', token: '' });
+let builds = store.get('w2a_builds', []);
+let logoData = null;
+let timer = null;
+
+const configured = () => cfg.owner && cfg.repo && cfg.token;
+
+/* ---------- tabs ---------- */
+const titles = { create: 'Create app', apps: 'My apps', settings: 'Settings' };
+function tab(name) {
+  ['create', 'apps', 'settings'].forEach(n => {
+    $('v-' + n).hidden = n !== name;
+    $('t-' + n).classList.toggle('on', n === name);
+  });
+  $('title').textContent = titles[name];
+  if (name === 'apps') renderList();
+}
+['create', 'apps', 'settings'].forEach(n => $('t-' + n).onclick = () => tab(n));
+
+/* ---------- GitHub ---------- */
+function api(path, opt = {}) {
+  return fetch('https://api.github.com' + path, {
+    ...opt,
+    headers: {
+      Authorization: 'Bearer ' + cfg.token,
+      Accept: 'application/vnd.github+json',
+      ...(opt.headers || {})
+    }
+  });
+}
+const repoPath = () => `/repos/${cfg.owner}/${cfg.repo}`;
+
+function openUrl(u) {
+  const B = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser;
+  if (B && B.open) B.open({ url: u }).catch(() => { location.href = u; });
+  else location.href = u;
+}
+
+/* ---------- settings ---------- */
+function loadSettings() {
+  $('owner').value = cfg.owner;
+  $('repo').value = cfg.repo;
+  $('branch').value = cfg.branch || 'main';
+  $('token').value = cfg.token;
+  $('setupBanner').hidden = !!configured();
+}
+function readSettings() {
+  cfg = {
+    owner: $('owner').value.trim(),
+    repo: $('repo').value.trim(),
+    branch: $('branch').value.trim() || 'main',
+    token: $('token').value.trim()
+  };
+}
+function sstatus(html, cls) { $('sstatus').className = 'status ' + (cls || ''); $('sstatus').innerHTML = html; }
+
+$('save').onclick = () => {
+  readSettings();
+  store.set('w2a_cfg', cfg);
+  $('setupBanner').hidden = !!configured();
+  sstatus('Saved ✅', 'okc');
+};
+
+$('test').onclick = async () => {
+  readSettings();
+  store.set('w2a_cfg', cfg);
+  $('setupBanner').hidden = !!configured();
+  if (!configured()) return sstatus('Okkoma fields tika fill karanna', 'err');
+  sstatus('<span class="spin"></span>Checking...');
+  try {
+    const r = await api(repoPath());
+    if (r.status === 401) return sstatus('Token eka waradi / expire wela', 'err');
+    if (r.status === 404) return sstatus('Repo eka hamuwenne naha (name, username, token access check karanna)', 'err');
+    if (!r.ok) return sstatus('Error ' + r.status, 'err');
+    const j = await r.json();
+    if (j.private) return sstatus('Repo eka PRIVATE. Download links wada karanna Public karanna.', 'err');
+    const w = await api(repoPath() + '/actions/workflows/build.yml');
+    if (!w.ok) return sstatus('Repo eke .github/workflows/build.yml hamuwenne naha. Files okkoma upload karada balanna.', 'err');
+    sstatus('Okkoma hari ✅ Create tab ekata yanna.', 'okc');
+  } catch (e) {
+    sstatus('Internet / network error', 'err');
+  }
+};
+
+/* ---------- logo ---------- */
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const ctx = c.getContext('2d');
+    const s = Math.min(512 / img.width, 512 / img.height);
+    const w = img.width * s, h = img.height * s;
+    ctx.drawImage(img, (512 - w) / 2, (512 - h) / 2, w, h);
+    logoData = c.toDataURL('image/png');
+    $('preview').innerHTML = '<img src="' + logoData + '">';
+  };
+  img.src = URL.createObjectURL(f);
+};
+
+/* ---------- generate ---------- */
+function cstatus(html, cls) { $('status').className = 'status ' + (cls || ''); $('status').innerHTML = html; }
+
+function newId() {
+  const a = new Uint8Array(6);
+  crypto.getRandomValues(a);
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+$('go').onclick = async () => {
+  if (!configured()) { tab('settings'); return sstatus('Mulinma GitHub details danna', 'err'); }
+  const url = $('url').value.trim();
+  const name = ($('name').value.trim().replace(/[^\w \-.]/g, '').trim().slice(0, 30)) || 'My App';
+  const pkg = $('pkg').value.trim().toLowerCase();
+  if (!/^https?:\/\/[^\s"'<>\\]+$/.test(url)) return cstatus('Valid link ekak danna (https://...)', 'err');
+  if (pkg && !/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(pkg)) return cstatus('Package name eka waradi. Example: com.mycompany.myapp', 'err');
+
+  $('go').disabled = true;
+  cstatus('<span class="spin"></span>Starting...');
+  const id = newId();
+  try {
+    if (logoData) {
+      const r = await api(repoPath() + '/contents/jobs/' + id + '/icon.png', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'logo ' + id, content: logoData.split(',')[1], branch: cfg.branch })
+      });
+      if (!r.ok) throw new Error('Logo upload fail (' + r.status + '). Token permissions check karanna.');
+    }
+    const d = await api(repoPath() + '/actions/workflows/build.yml/dispatches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: cfg.branch, inputs: { job_id: id, app_url: url, app_name: name, package_name: pkg } })
+    });
+    if (d.status !== 204) throw new Error('Build start une naha (' + d.status + '). Branch / token check karanna.');
+
+    builds.unshift({ id, name, url, pkg, t: Date.now(), status: 'building' });
+    store.set('w2a_builds', builds);
+    cstatus('Build eka patan gaththa ✅ My apps tab eke balanna (4-6 min).', 'okc');
+    startPolling();
+    setTimeout(() => tab('apps'), 900);
+  } catch (e) {
+    cstatus(esc(e.message || 'Network error'), 'err');
+  }
+  $('go').disabled = false;
+};
+
+/* ---------- my apps ---------- */
+function renderList() {
+  const el = $('list');
+  if (!builds.length) { el.innerHTML = '<div class="empty">තාම apps නෑ. Create tab eken hadanna.</div>'; return; }
+  el.innerHTML = builds.map(b => {
+    const label = b.status === 'done' ? 'Ready' : b.status === 'failed' ? 'Failed' : 'Building';
+    const spin = b.status === 'building' ? '<span class="spin"></span>' : '';
+    let acts = '';
+    if (b.status === 'done') acts += `<button class="dl" data-a="dl" data-id="${b.id}">Download APK</button>`;
+    if (b.status === 'failed' && b.log) acts += `<button class="small" data-a="log" data-id="${b.id}">View log</button>`;
+    acts += `<button class="small" data-a="rm" data-id="${b.id}">Remove</button>`;
+    return `<div class="card"><div class="row"><div><div class="name">${esc(b.name)}</div>
+      <div class="meta">${esc(b.url)}</div>
+      <div class="meta">${esc(b.pkg || 'auto package')} · ${esc(new Date(b.t).toLocaleString())}</div></div>
+      <span class="chip ${b.status}">${spin}${label}</span></div>
+      <div class="actions">${acts}</div></div>`;
+  }).join('');
+}
+
+$('list').onclick = e => {
+  const btn = e.target.closest('button[data-a]');
+  if (!btn) return;
+  const b = builds.find(x => x.id === btn.dataset.id);
+  if (!b) return;
+  if (btn.dataset.a === 'dl') openUrl(b.apk);
+  if (btn.dataset.a === 'log') openUrl(b.log);
+  if (btn.dataset.a === 'rm') {
+    builds = builds.filter(x => x.id !== b.id);
+    store.set('w2a_builds', builds);
+    renderList();
+  }
+};
+
+async function pollOne(b) {
+  try {
+    const rel = await api(repoPath() + '/releases/tags/job-' + b.id);
+    if (rel.ok) {
+      const j = await rel.json();
+      const a = j.assets && j.assets[0];
+      if (a) { b.status = 'done'; b.apk = a.browser_download_url; return; }
+    }
+    const runs = await api(repoPath() + '/actions/workflows/build.yml/runs?event=workflow_dispatch&per_page=30');
+    if (runs.ok) {
+      const j = await runs.json();
+      const run = (j.workflow_runs || []).find(r => r.display_title === 'Build ' + b.id);
+      if (run && run.status === 'completed' && run.conclusion !== 'success') {
+        b.status = 'failed'; b.log = run.html_url; return;
+      }
+    }
+    if (Date.now() - b.t > 45 * 60 * 1000) b.status = 'failed';
+  } catch (e) { /* network hiccup, try again later */ }
+}
+
+async function pollAll() {
+  const pending = builds.filter(b => b.status === 'building');
+  if (!pending.length) { clearInterval(timer); timer = null; return; }
+  if (!configured()) return;
+  for (const b of pending) await pollOne(b);
+  store.set('w2a_builds', builds);
+  if (!$('v-apps').hidden) renderList();
+}
+
+function startPolling() {
+  if (timer) return;
+  timer = setInterval(pollAll, 8000);
+  pollAll();
+}
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) startPolling(); });
+
+/* ---------- init ---------- */
+loadSettings();
+renderList();
+if (!configured()) tab('settings');
+if (builds.some(b => b.status === 'building')) startPolling();
+</script>
+</body>
+</html>

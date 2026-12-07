@@ -1,0 +1,56 @@
+name: Build Generator App
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'generator-app/**'
+      - '.github/workflows/build-generator.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install
+        working-directory: generator-app
+        run: |
+          npm install
+          npm install --no-save sharp @capacitor/assets
+          node make-assets.js
+
+      - name: Add Android
+        working-directory: generator-app
+        run: npx cap add android
+
+      - name: Icons and splash
+        working-directory: generator-app
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#5B5BF0' --iconBackgroundColorDark '#5B5BF0' || echo "icon step skipped"
+
+      - name: Sync
+        working-directory: generator-app
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: generator-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp generator-app/android/app/build/outputs/apk/debug/app-debug.apk Web2App.apk
+          gh release create "generator-v${{ github.run_number }}" Web2App.apk --title "Web2App app v${{ github.run_number }}" --notes "Install Web2App.apk on your phone" --repo "$GITHUB_REPOSITORY"

@@ -1,0 +1,103 @@
+name: Generate App
+run-name: Build ${{ inputs.job_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Job id
+        required: true
+      app_url:
+        description: Website URL
+        required: true
+      app_name:
+        description: App name
+        required: true
+      package_name:
+        description: Package name (optional)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      JOB_ID: ${{ inputs.job_id }}
+      APP_URL: ${{ inputs.app_url }}
+      APP_NAME: ${{ inputs.app_name }}
+      PACKAGE_NAME: ${{ inputs.package_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install and configure
+        working-directory: builder
+        run: |
+          npm install
+          npm install --no-save sharp @capacitor/assets
+          node configure.js
+
+      - name: Add Android
+        working-directory: builder
+        run: npx cap add android
+
+      - name: Patch Android (loading bar, back button)
+        working-directory: builder
+        run: node patch-android.js
+
+      - name: Generate icons and splash
+        working-directory: builder
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff'
+
+      - name: Sync
+        working-directory: builder
+        run: npx cap sync android
+
+      - name: Build release APK
+        working-directory: builder/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          cd builder/android/app/build/outputs/apk/release
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "Using your keystore"
+          else
+            echo "::warning::No signing secrets found, using a temporary key (app cannot be updated over an older install)"
+            KEYSTORE_PASSWORD=$(openssl rand -hex 16)
+            KEY_ALIAS=temp
+            KEY_PASSWORD=""
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.keystore" -alias temp -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Web2App"
+          fi
+          KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          export KS_PASS="$KEYSTORE_PASSWORD" KEY_PASS="$KEY_PASSWORD"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -p -f 4 app-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$GITHUB_WORKSPACE/signed.apk" aligned.apk
+          "$BT/apksigner" verify "$GITHUB_WORKSPACE/signed.apk"
+
+      - name: Publish release
+        run: |
+          SLUG=$(printf '%s' "$APP_NAME" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//;s/-*$//')
+          if [ -z "$SLUG" ]; then SLUG=app; fi
+          cp signed.apk "$SLUG.apk"
+          gh release create "job-$JOB_ID" "$SLUG.apk" --title "job-$JOB_ID" --notes "Generated app" --repo "$GITHUB_REPOSITORY"

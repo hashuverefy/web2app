@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline</title>
+<style>
+  :root{--bg:#ffffff;--text:#1b1d28;--muted:#6b7080;--accent:#5b5bf0}
+  @media (prefers-color-scheme:dark){:root{--bg:#12131a;--text:#f0f1f7;--muted:#9a9fb3;--accent:#7a7aff}}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Roboto,sans-serif}
+  .ico{font-size:64px;margin-bottom:8px}
+  h1{font-size:22px;margin:0 0 8px}
+  p{margin:0 0 24px;color:var(--muted);font-size:15px;line-height:1.5}
+  button{padding:14px 32px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600}
+  .small{margin-top:18px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div>
+  <div class="ico">📡</div>
+  <h1>No internet connection</h1>
+  <p id="msg">Check your connection and try again.</p>
+  <button id="retry">Try again</button>
+  <div class="small">Reconnecting automatically...</div>
+</div>
+<script>
+  var APP_URL = __URL__;
+  var APP_NAME = __NAME__;
+  document.getElementById('msg').textContent = 'Connect to the internet to open ' + APP_NAME + '.';
+  function go() { window.location.href = APP_URL; }
+  document.getElementById('retry').addEventListener('click', go);
+  window.addEventListener('online', go);
+  setInterval(function () {
+    fetch(APP_URL, { mode: 'no-cors', cache: 'no-store' }).then(go).catch(function () {});
+  }, 5000);
+</script>
+</body>
+</html>
